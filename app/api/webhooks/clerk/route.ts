@@ -44,7 +44,13 @@ export async function POST(req: Request) {
   if (eventType === 'user.created') {
     console.log(payload.data)
     console.log(payload.data.username)
-    const correctedId = uuidv4() // Generate a new UUID if the ID is not in the expected format
+    // The user may already exist if it was created on first sign-in.
+    const existing = await db.user.findUnique({
+      where: { externalUserId: payload.data.id },
+    })
+    if (existing) {
+      return new Response('', { status: 200 })
+    }
     await db.user.create({
       data: {
         externalUserId: payload.data.id,
